@@ -14,6 +14,8 @@ from brc_control.helpers import steering_point_from_topdown, calculate_angle, sp
 from brc_control.sensors import VirtualDistanceSensor
 from brc_control.stopwatch import StopWatch
 
+from brc_control.steering import CenterlineController, ControllerConfig
+
 
 IMAGE_WIDTH = 384
 IMAGE_HEIGHT = 384
@@ -129,6 +131,8 @@ class PIDController:
             self.kd = kd
 
 
+
+
 class ControlNode(Node):
     def __init__(self):
         super().__init__('brc_control')
@@ -160,6 +164,10 @@ class ControlNode(Node):
         self.velocity_pid = PIDController(0.8, 0.0, 0.0, 0.0)
         
         self.distance_sensor = VirtualDistanceSensor(384)
+
+        self.steer_config = ControllerConfig()
+
+        self.steer_controller = CenterlineController(self.steer_config)
 
     def image_cb(self, msg: Image):
         try:
@@ -220,6 +228,27 @@ class ControlNode(Node):
         wheelbase = 1.53
         pp_out = math.atan2(2 * wheelbase * math.sin(angle), distance)
 
+        # Calculate steering
+        result = self.steer_controller.update(
+            centerline_pixels=offset_point,
+            velocity_mps=vel,
+            dt=0.02
+        )
+
+        print(
+            "\n========== CENTERLINE CONTROLLER ==========\n"
+            f"Speed target       : {result['linear_x']:7.3f} m/s\n"
+            f"Curvature          : {result['curvature']:7.4f} 1/m\n"
+            f"PID correction     : {result['curvature_correction']:7.4f} 1/m\n"
+            f"Corrected curvature: {result['corrected_curvature']:7.4f} 1/m\n"
+            f"Lateral error      : {result['lateral_error_m']:7.3f} m\n"
+            f"Curvature lookahead: {result['lookahead_curvature_m']:7.3f} m\n"
+            f"Lateral lookahead  : {result['lookahead_lateral_m']:7.3f} m\n"
+            f"Yaw rate target    : {result['yaw_rate_target']:7.3f} rad/s\n"
+            f"Yaw rate command   : {result['yaw_rate_command']:7.3f} rad/s\n"
+            "===========================================\n"
+        )
+
         speed = speed_from_topdown(self.distance_sensor, mask)
         self.velocity_pid.set_setpoint(speed)
         v_pid = self.velocity_pid.update(self.speed)
@@ -228,7 +257,7 @@ class ControlNode(Node):
         #print(speed, self.speed, v_pid, self.v_cmd)
         #print(angle, pid_out_steer)
 
-        self.publish_commands(steering_angle=-pp_out, speed=vel)
+        self.publish_commands(steering_angle=result["angular_z"], speed=result["linear_x"])
 
 
 def main():
