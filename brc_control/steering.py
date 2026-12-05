@@ -10,11 +10,11 @@ class ControllerConfig:
     bev_range_m: float = 30.0
 
     # Lookahead [s]
-    curvature_lookahead_time: float = 0.1
-    lateral_lookahead_time: float = 0.30
+    curvature_lookahead_time: float = 0.2
+    lateral_lookahead_time: float = 0.6
 
     # PID: curvature correction [1/m]
-    kp: float = 0.06
+    kp: float = 0.09
     ki: float = 0.0
     kd: float = 0.002
     integral_limit: float = 10.0
@@ -24,8 +24,8 @@ class ControllerConfig:
     max_yaw_accel: float = 3.0      # rad/s^2
 
     # Longitudinal control
-    max_speed: float = 10.0         # m/s
-    min_speed: float = 1.0          # m/s
+    max_speed: float = 20.0         # m/s
+    min_speed: float = 2.78         # m/s
     max_lateral_accel: float = 2.0  # m/s^2
 
 
