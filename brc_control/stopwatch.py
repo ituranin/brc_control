@@ -7,12 +7,9 @@ class StopWatch:
         self.finalTime = 0
 
     def start(self):
-        self.startTime = int(round(time.time() * 1000))
+        self.startTime = time.perf_counter_ns()
         
     def stop(self):
-        self.stopTime = int(round(time.time() * 1000))
+        self.stopTime = time.perf_counter_ns()
         self.finalTime = self.stopTime - self.startTime
-        return self.finalTime
-    
-    def getSeconds(self):
-        return self.finalTime / 1000
+        return self.finalTime / 1_000_000
