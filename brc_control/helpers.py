@@ -51,12 +51,6 @@ def steering_point_from_parametric_fit(center_points_t, image_height, distance, 
 
     return (float(target_x), float(target_y))
 
-def calculate_angle(origin, point):
-    dx = point[0] - origin[0]
-    dy = point[1] - origin[1]
-
-    return np.degrees(np.arctan2(dx, -dy))
-
 def _find_center_at(mask, prediction, perp, search_width, grid_step, r=10):
     h, w = mask.shape
     best_score = -1
@@ -122,17 +116,16 @@ def follow_centerline_grid(mask, start_xy, step=15, search_width=50, grid_step=1
 
     return np.array(path)
 
-def steering_point_from_topdown(track, distance=32, debug=False):
+def centerline_from_topdown(track, debug=False):
     trackU = ((track).astype(np.uint8)*255)
     dist = cv2.distanceTransform(trackU, cv2.DIST_L2, 3)
     local_maxima_test = (cv2.compare(dist, cv2.dilate(dist, None), cv2.CMP_EQ) > 0)
     center_line = (trackU > 0) & local_maxima_test
     center_points_t = follow_centerline_grid(center_line, (384//2, 384-1), max_steps=10, search_width=40, step=20, grid_step=10)
     degree = 3
-    point = steering_point_from_parametric_fit(center_points_t, 384, distance, degree)
     
     if debug:
-        center_line = np.zeros((384,384), dtype=np.uint8)#center_line.astype(np.uint8) * 255
+        center_line = np.zeros((384,384), dtype=np.uint8)
 
         if len(center_points_t) >= degree + 1:
             pts = np.array(center_points_t, dtype=np.float64)
@@ -162,8 +155,7 @@ def steering_point_from_topdown(track, distance=32, debug=False):
         for steering_point in center_points_t:
             cv2.circle(center_line, (int(steering_point[0]), int(steering_point[1])), radius=2, color=150, thickness=-1)
 
-        cv2.circle(center_line, (int(point[0]), int(point[1])), radius=2, color=75, thickness=-1)
-    return point, center_points_t, center_line
+    return center_points_t, center_line
 
 def calculate_max_target_speed(distance, max_deceleration, min_speed):
     initial_speed = min_speed / 3.6  # Convert minimum speed from km/h to m/s
@@ -175,10 +167,10 @@ def calculate_max_target_speed(distance, max_deceleration, min_speed):
         max_speed = max_speed_squared ** 0.5
         return max_speed
 
-def speed_from_topdown(sensor: VirtualDistanceSensor, img):
+def velocity_from_topdown(sensor: VirtualDistanceSensor, img):
     dists = sensor.getDistances(image=img)
     l = len(dists)
     mid = l // 2
-    dist = np.min(dists[mid]) - 7.0
+    dist = dists[mid] - 7.0
     speed = calculate_max_target_speed(max(dist, 0.0), 4.5, (3.0*3.6))
     return speed#max(speeds) * 3.6

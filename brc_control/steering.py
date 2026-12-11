@@ -1,4 +1,3 @@
-
 import math
 from dataclasses import dataclass
 
@@ -31,11 +30,6 @@ class ControllerConfig:
     # Twist limits
     max_yaw_rate: float = 1.5       # rad/s
     max_yaw_accel: float = 3.0      # rad/s^2
-
-    # Longitudinal control
-    max_speed: float = 20.0         # m/s
-    min_speed: float = 2.78        # m/s
-    max_lateral_accel: float = 2.0  # m/s^2
 
 
 class CenterlineController:
@@ -350,24 +344,6 @@ class CenterlineController:
         return output, integral, error
 
     # ---------------------------------------------
-    # Curvature-based speed control
-    # ---------------------------------------------
-
-    def calculate_target_speed(self, curvature):
-
-        if abs(curvature) < 1e-6:
-            return self.cfg.max_speed
-
-        speed = math.sqrt(
-            self.cfg.max_lateral_accel / abs(curvature)
-        )
-
-        return max(
-            self.cfg.min_speed,
-            min(self.cfg.max_speed, speed)
-        )
-
-    # ---------------------------------------------
     # Yaw rate limiter
     # ---------------------------------------------
 
@@ -522,25 +498,17 @@ class CenterlineController:
         )
 
         # =============================================
-        # LONGITUDINAL CONTROL
-        # =============================================
-
-        target_speed = 3.0#self.calculate_target_speed(curvature)
-
-        # Do not command more than the supplied current speed.
-        # Remove this minimum if velocity_mps is not actual speed
-        # or if you intentionally want the controller to accelerate.
-        if velocity_mps > 0.0:
-            target_speed = min(target_speed, velocity_mps)
-
-        # =============================================
         # ROS YAW RATE
         # =============================================
 
+        # Speed is measured externally and is used only to convert
+        # curvature into yaw rate. This controller does not command
+        # or regulate linear speed.
+        #
         # Positive curvature = right turn.
         # Positive ROS angular.z = left turn.
         yaw_rate_target = (
-            -target_speed * corrected_curvature
+            -speed * corrected_curvature
         )
 
         # Limit yaw rate and yaw acceleration.
@@ -554,8 +522,8 @@ class CenterlineController:
         # =============================================
 
         return {
-            # ROS Twist commands
-            "linear_x": target_speed,
+            # ROS angular command. Set linear_x in your speed controller
+            # or driving node; this controller only controls steering.
             "angular_z": yaw_rate,
 
             # Curvature components

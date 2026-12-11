@@ -6,7 +6,7 @@ X = 1
 Y = 0
 
 class VirtualDistanceSensor:
-    def __init__(self, pixelSize=218, meterSize=30.0, numDistances=16):
+    def __init__(self, pixelSize=218, meterSize=30.0, numDistances=16, straight_line_override=False):
         self.pixelSize = pixelSize
         self.meterSize = meterSize
         self.numDistances = numDistances
@@ -18,6 +18,9 @@ class VirtualDistanceSensor:
         self.centerMetersX = meterSize * 0.5
         self.centerMetersY = meterSize
         self.angles = np.arange(180, step=180 / self.numDistances)
+        if straight_line_override:
+            self.angles = [90.0]
+            self.numDistances = 1
         self.rayLinesX = []
         self.rayLinesY = []
 
