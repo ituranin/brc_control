@@ -201,7 +201,7 @@ class ControlNode(Node):
         if self.wheel_fl_vel is None or self.wheel_fr_vel is None:
             return
 
-        velocity_target = 3.0
+        v_max = 4.0
 
         resized = self.label_map
 
@@ -211,9 +211,15 @@ class ControlNode(Node):
         # Calculate steering
         result = self.steer_controller.update(
             centerline_pixels=offset_point,
-            velocity_mps=velocity_target,
+            velocity_mps=self.speed,
             dt=0.02
         )
+
+        #self.stopwatch.start()
+        speed = velocity_from_topdown(self.distance_sensor, mask)
+        speed_before_clip = speed
+        speed = np.clip(speed, 0.0, v_max)
+        #print(speed, self.stopwatch.stop())
 
         print(
             "\n========== CENTERLINE CONTROLLER ==========\n"
@@ -232,14 +238,14 @@ class ControlNode(Node):
             "\n"
             f"Yaw rate target       : {result['yaw_rate_target']:7.3f} rad/s\n"
             f"Yaw rate command      : {result['yaw_rate_command']:7.3f} rad/s\n"
+            f"Speed target          : {speed:7.3f} m/s\n"
+            f"Speed target unlimited: {speed_before_clip:7.3f} m/s\n"
             "===========================================\n"
         )
-        #self.stopwatch.start()
-        speed = velocity_from_topdown(self.distance_sensor, mask)
-        #print(speed, self.stopwatch.stop())
-        self.velocity_pid.set_setpoint(velocity_target)
+        
+        self.velocity_pid.set_setpoint(speed)
         v_pid = self.velocity_pid.update(self.speed)
-        v_pid = np.clip(v_pid, -4.5, 1.0)
+        v_pid = np.clip(v_pid, -4.5, 10.0)
         self.v_cmd += v_pid * (1.0 / 30.0)
 
         self.publish_commands(steering_angle=result["angular_z"], speed=self.v_cmd)
