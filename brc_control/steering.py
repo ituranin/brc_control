@@ -512,10 +512,12 @@ class CenterlineController:
         )
 
         # Limit yaw rate and yaw acceleration.
-        yaw_rate = self.limit_yaw_rate(
-            yaw_rate_target,
-            dt
-        )
+        #yaw_rate = self.limit_yaw_rate(
+        #    yaw_rate_target,
+        #    dt
+        #)
+
+        yaw_rate = yaw_rate_target
 
         # =============================================
         # OUTPUT
