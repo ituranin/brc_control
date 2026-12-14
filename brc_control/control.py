@@ -138,7 +138,7 @@ class ControlNode(Node):
         self.label_map = None
         self.wheel_fl_vel = None
         self.wheel_fr_vel = None
-        self.speed = None
+        self.speed = 0.0
         self.old_angle = 0.0
         self.old_point = None
         self.v_cmd = 0.0
@@ -206,7 +206,9 @@ class ControlNode(Node):
         resized = self.label_map
 
         mask = get_main_path_mask(resized)
+        #self.stopwatch.start()
         offset_point, _ = centerline_from_topdown(mask)
+        #print(self.stopwatch.stop())
 
         # Calculate steering
         result = self.steer_controller.update(
@@ -240,6 +242,7 @@ class ControlNode(Node):
             f"Yaw rate command      : {result['yaw_rate_command']:7.3f} rad/s\n"
             f"Speed target          : {speed:7.3f} m/s\n"
             f"Speed target unlimited: {speed_before_clip:7.3f} m/s\n"
+            f"Offset size           : {len(offset_point)} Points\n"
             "===========================================\n"
         )
         
