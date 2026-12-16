@@ -550,7 +550,10 @@ class CenterlineController:
             # Lookahead distances
             "lookahead_curvature_m": s_curve - vehicle_s,
             "lookahead_lateral_m": s_lateral - vehicle_s,
-            "lookahead_orientation_m": s_orientation - vehicle_s
+            "lookahead_orientation_m": s_orientation - vehicle_s,
+
+            # centerline in metric coordinates
+            "points": points
         }
 
     # ---------------------------------------------
