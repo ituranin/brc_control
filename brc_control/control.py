@@ -3,7 +3,7 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image, JointState
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry
 #from std_msgs.msg import Float64
 import numpy as np
 import cv2
@@ -15,6 +15,7 @@ from brc_control.sensors import VirtualDistanceSensor
 from brc_control.stopwatch import StopWatch
 
 from brc_control.steering import CenterlineController, ControllerConfig
+from brc_control.visualisation import drivable_area_grid
 
 
 IMAGE_WIDTH = 384
@@ -155,6 +156,7 @@ class ControlNode(Node):
             Odometry, 'brc19/odometry', self.odom_cb, 1)
 
         self.cmd_pub = self.create_publisher(Twist, 'brc19/cmd_vel', 1)
+        self.track_pub = self.create_publisher(OccupancyGrid, 'debug/track', 1)
 
         # 50 Hz control loop
         self.timer = self.create_timer(1.0 / 30.0, self.control_loop)
@@ -206,6 +208,11 @@ class ControlNode(Node):
         resized = self.label_map
 
         mask = get_main_path_mask(resized)
+        if self.track_pub.get_subscription_count() > 0:
+            grid = drivable_area_grid(
+                mask, self.steer_controller.pixel_scale,
+                self.get_clock().now().to_msg())
+            self.track_pub.publish(grid)
         #self.stopwatch.start()
         offset_point, _ = centerline_from_topdown(mask)
         #print(self.stopwatch.stop())
