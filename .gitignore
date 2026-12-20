@@ -3,3 +3,8 @@
 __pycache__/
 **/__pycache__/
 **/__pycache__/*
+
+# Exclude ROS build and log files
+build/
+install/
+log/

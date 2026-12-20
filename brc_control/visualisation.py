@@ -1,5 +1,7 @@
 import numpy as np
+from geometry_msgs.msg import Point
 from nav_msgs.msg import OccupancyGrid
+from visualization_msgs.msg import Marker
 
 
 def drivable_area_grid(mask, meters_per_pixel, stamp):
@@ -16,3 +18,24 @@ def drivable_area_grid(mask, meters_per_pixel, stamp):
     cells = mask[::-1, ::-1].T.astype(np.int8) * 100
     grid.data = cells.ravel().tolist()
     return grid
+
+
+def centerline_points_marker(points, stamp):
+    marker = Marker()
+    marker.header.frame_id = 'brc_vehicle'
+    marker.header.stamp = stamp
+    marker.ns = 'centerline'
+    marker.type = Marker.SPHERE_LIST
+    marker.action = Marker.ADD
+    marker.pose.orientation.w = 1.0
+    marker.scale.x = marker.scale.y = marker.scale.z = 0.3
+    marker.color.r = 0.1
+    marker.color.g = 0.4
+    marker.color.b = 1.0
+    marker.color.a = 1.0
+    # The controller's metric points are (right, forward).
+    marker.points = [
+        Point(x=float(forward), y=float(-right), z=0.1)
+        for right, forward in points
+    ]
+    return marker
