@@ -210,11 +210,7 @@ class ControlNode(Node):
         resized = self.label_map
 
         mask = get_main_path_mask(resized)
-        if self.track_pub.get_subscription_count() > 0:
-            grid = drivable_area_grid(
-                mask, self.steer_controller.pixel_scale,
-                self.get_clock().now().to_msg())
-            self.track_pub.publish(grid)
+    
         #self.stopwatch.start()
         offset_point, _ = centerline_from_topdown(mask)
         #print(self.stopwatch.stop())
@@ -225,10 +221,7 @@ class ControlNode(Node):
             velocity_mps=self.speed,
             dt=0.02
         )
-        if self.centerline_pub.get_subscription_count() > 0:
-            marker = centerline_points_marker(
-                result['points'], self.get_clock().now().to_msg())
-            self.centerline_pub.publish(marker)
+        
 
         #self.stopwatch.start()
         speed = velocity_from_topdown(self.distance_sensor, mask)
@@ -265,6 +258,19 @@ class ControlNode(Node):
         self.v_cmd += v_pid * (1.0 / 30.0)
 
         self.publish_commands(steering_angle=result["angular_z"], speed=self.v_cmd)
+
+        # Publish track map for debugging purposes
+        if self.track_pub.get_subscription_count() > 0:
+            grid = drivable_area_grid(
+                mask, self.steer_controller.pixel_scale,
+                self.get_clock().now().to_msg())
+            self.track_pub.publish(grid)
+
+        # Publish centerline points for debugging purposes
+        if self.centerline_pub.get_subscription_count() > 0:
+            marker = centerline_points_marker(
+                result['points'], self.get_clock().now().to_msg())
+            self.centerline_pub.publish(marker)
 
 
 def main():
